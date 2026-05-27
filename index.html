@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Hill + Enigma</title>
+
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      font-family: Arial, sans-serif;
+    }
+
+    body {
+      background: #f3f4f6;
+      padding: 30px;
+      color: #111827;
+    }
+
+    .container {
+      max-width: 1200px;
+      margin: auto;
+    }
+
+    .card {
+      background: white;
+      padding: 30px;
+      border-radius: 25px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+      margin-bottom: 30px;
+    }
+
+    h1 {
+      text-align: center;
+      margin-bottom: 20px;
+      font-size: 40px;
+    }
+
+    h2 {
+      margin-bottom: 15px;
+      font-size: 28px;
+    }
+
+    textarea {
+      width: 100%;
+      min-height: 140px;
+      padding: 15px;
+      border-radius: 15px;
+      border: 1px solid #ccc;
+      font-size: 18px;
+      margin-top: 20px;
+    }
+
+    .buttons {
+      margin-top: 20px;
+      display: flex;
+      gap: 15px;
+      flex-wrap: wrap;
+    }
+
+    button {
+      padding: 14px 25px;
+      border: none;
+      border-radius: 15px;
+      cursor: pointer;
+      font-size: 18px;
+      transition: 0.3s;
+    }
+
+    button:hover {
+      transform: scale(1.05);
+    }
+
+    .encrypt {
+      background: black;
+      color: white;
+    }
+
+    .decrypt {
+      background: #374151;
+      color: white;
+    }
+
+    .result {
+      margin-top: 25px;
+      padding: 20px;
+      border-radius: 15px;
+      font-size: 22px;
+      word-break: break-word;
+    }
+
+    .green {
+      background: #dcfce7;
+    }
+
+    .blue {
+      background: #dbeafe;
+    }
+
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      margin-top: 20px;
+    }
+
+    th, td {
+      border: 1px solid #ccc;
+      padding: 12px;
+      text-align: center;
+    }
+
+    th {
+      background: #e5e7eb;
+    }
+
+    .formula {
+      background: #f3f4f6;
+      padding: 15px;
+      border-radius: 15px;
+      font-family: monospace;
+      margin-top: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="container">
+
+    <div class="card">
+      <h1>Sistema Híbrido Hill + Enigma</h1>
+
+      <p>
+        Programa matemático de encriptación y desencriptación usando
+        matrices Hill y rotores tipo Enigma.
+      </p>
+
+      <textarea id="message" placeholder="Escribe un mensaje..."></textarea>
+
+      <div class="buttons">
+        <button class="encrypt" onclick="encryptMessage()">
+          Encriptar
+        </button>
+
+        <button class="decrypt" onclick="decryptMessage()">
+          Desencriptar
+        </button>
+      </div>
+
+      <div id="encryptedResult"></div>
+      <div id="decryptedResult"></div>
+    </div>
+
+    <div class="card">
+      <h2>Matriz Hill</h2>
+
+      <div class="formula">
+        [ 3 3 ]<br>
+        [ 2 5 ]
+      </div>
+
+      <div class="formula">
+        C = K · P mod 26
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Rotores Tipo Enigma</h2>
+
+      <p>
+        El usuario puede configurar tres rotores como en la máquina Enigma.
+      </p>
+
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;margin-top:20px;">
+
+        <div>
+          <label><strong>Rotor 1</strong></label>
+          <input type="number" id="rotor1" value="3" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;margin-top:8px;">
+        </div>
+
+        <div>
+          <label><strong>Rotor 2</strong></label>
+          <input type="number" id="rotor2" value="5" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;margin-top:8px;">
+        </div>
+
+        <div>
+          <label><strong>Rotor 3</strong></label>
+          <input type="number" id="rotor3" value="7" style="width:100%;padding:12px;border-radius:10px;border:1px solid #ccc;margin-top:8px;">
+        </div>
+
+      </div>
+
+      <div class="formula">
+        R(x) = x + r mod 26
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Proceso Matemático</h2>
+
+      <table id="stepsTable">
+        <thead>
+          <tr>
+            <th>Bloque</th>
+            <th>Números</th>
+            <th>Hill</th>
+            <th>Rotores</th>
+            <th>Resultado</th>
+          </tr>
+        </thead>
+
+        <tbody></tbody>
+      </table>
+    </div>
+
+  </div>
+
+  <script>
+    const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+
+    function cleanText(text) {
+      return text.toUpperCase();
+    }
+
+    function hillEncrypt(a, b) {
+      const x = (3 * a + 3 * b) % 26;
+      const y = (2 * a + 5 * b) % 26;
+      return [x, y];
+    }
+
+    function hillDecrypt(a, b) {
+      const x = (15 * a + 17 * b) % 26;
+      const y = (20 * a + 9 * b) % 26;
+      return [x, y];
+    }
+
+    function rotorEncrypt(n, rotor) {
+      return (n + rotor) % 26;
+    }
+
+    function rotorDecrypt(n, rotor) {
+      return (n - rotor + 26) % 26;
+    }
+
+    function encryptMessage() {
+      const r1 = parseInt(document.getElementById("rotor1").value) || 0;
+      const r2 = parseInt(document.getElementById("rotor2").value) || 0;
+      const r3 = parseInt(document.getElementById("rotor3").value) || 0;
+      const message = document.getElementById("message").value;
+      const clean = cleanText(message);
+
+      let result = "";
+
+      const tbody = document.querySelector("#stepsTable tbody");
+      tbody.innerHTML = "";
+
+      const onlyLetters = clean.replace(/[^A-Z]/g, "");
+
+      for (let i = 0; i < onlyLetters.length; i += 2) {
+        let pair = onlyLetters.slice(i, i + 2);
+
+        if (pair.length === 1) {
+          pair += "X";
+        }
+
+        const a = alphabet.indexOf(pair[0]);
+        const b = alphabet.indexOf(pair[1]);
+
+        const hill = hillEncrypt(a, b);
+
+        const rotor = hill.map(n => {
+          let x = rotorEncrypt(n, r1);
+          x = rotorEncrypt(x, r2);
+          x = rotorEncrypt(x, r3);
+          return x;
+        });
+
+        const finalLetters = rotor
+          .map(n => alphabet[n])
+          .join("");
+
+        result += finalLetters;
+
+        const row = `
+          <tr>
+            <td>${pair}</td>
+            <td>${a}, ${b}</td>
+            <td>${hill[0]}, ${hill[1]}</td>
+            <td>${rotor[0]}, ${rotor[1]}</td>
+            <td>${finalLetters}</td>
+          </tr>
+        `;
+
+        tbody.innerHTML += row;
+      }
+
+      let formattedResult = "";
+
+      let index = 0;
+
+      for (let char of clean) {
+        if (char === " ") {
+          formattedResult += " ";
+        } else {
+          formattedResult += result[index];
+          index++;
+        }
+      }
+
+      document.getElementById("encryptedResult").innerHTML = `
+        <div class="result green">
+          <strong>Texto Encriptado:</strong><br><br>
+          ${formattedResult}
+        </div>
+      `;
+
+      document.getElementById("decryptedResult").innerHTML = "";
+    }
+
+    function decryptMessage() {
+      const r1 = parseInt(document.getElementById("rotor1").value) || 0;
+      const r2 = parseInt(document.getElementById("rotor2").value) || 0;
+      const r3 = parseInt(document.getElementById("rotor3").value) || 0;
+      const message = document.getElementById("message").value;
+      const clean = cleanText(message);
+
+      let result = "";
+
+      const tbody = document.querySelector("#stepsTable tbody");
+      tbody.innerHTML = "";
+
+      const onlyLetters = clean.replace(/[^A-Z]/g, "");
+
+      for (let i = 0; i < onlyLetters.length; i += 2) {
+        let pair = onlyLetters.slice(i, i + 2);
+
+        if (pair.length === 1) {
+          pair += "X";
+        }
+
+        const a = alphabet.indexOf(pair[0]);
+        const b = alphabet.indexOf(pair[1]);
+
+        const rotorBack = [a, b].map(n => {
+          let x = rotorDecrypt(n, r3);
+          x = rotorDecrypt(x, r2);
+          x = rotorDecrypt(x, r1);
+          return x;
+        });
+
+        const plain = hillDecrypt(rotorBack[0], rotorBack[1]);
+
+        const plainLetters = plain
+          .map(n => alphabet[n])
+          .join("");
+
+        result += plainLetters;
+
+        const row = `
+          <tr>
+            <td>${pair}</td>
+            <td>${a}, ${b}</td>
+            <td>${rotorBack[0]}, ${rotorBack[1]}</td>
+            <td>${plain[0]}, ${plain[1]}</td>
+            <td>${plainLetters}</td>
+          </tr>
+        `;
+
+        tbody.innerHTML += row;
+      }
+
+      let formattedResult = "";
+
+      let index = 0;
+
+      for (let char of clean) {
+        if (char === " ") {
+          formattedResult += " ";
+        } else {
+          formattedResult += result[index];
+          index++;
+        }
+      }
+
+      document.getElementById("decryptedResult").innerHTML = `
+        <div class="result blue">
+          <strong>Texto Desencriptado:</strong><br><br>
+          ${formattedResult}
+        </div>
+      `;
+
+      document.getElementById("encryptedResult").innerHTML = "";
+    }
+  </script>
+
+</body>
+</html>
